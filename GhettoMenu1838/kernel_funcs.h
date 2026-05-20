@@ -54,6 +54,7 @@ typedef CONST UNICODE_STRING*	PCUNICODE_STRING;
 extern "C" {
 	HRESULT	__stdcall ObCreateSymbolicLink( STRING*, STRING*);
 	HRESULT __stdcall ObDeleteSymbolicLink( STRING* );
+	void *	__stdcall MmGetPhysicalAddress( void * address );
 }
 
 HRESULT MountDrive(PCHAR szDrive, PCHAR szDevice)
@@ -64,6 +65,17 @@ HRESULT MountDrive(PCHAR szDrive, PCHAR szDevice)
 	STRING LinkName = MAKE_STRING(szDestinationDrive);
 	ObDeleteSymbolicLink(&LinkName);
 	return (HRESULT)ObCreateSymbolicLink(&LinkName, &DeviceName);
+}
+
+DWORD readFile(const char* path, BYTE * buffer, size_t bufferLen)
+{
+	DWORD read = 0;
+	HANDLE file = CreateFile(path, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+	if(file == INVALID_HANDLE_VALUE)
+		return read;
+	ReadFile(file, buffer, bufferLen, &read, NULL);
+	CloseHandle(file);
+	return read;
 }
 
 #endif

@@ -9,6 +9,7 @@
 #include "../Common/AtgUtil.h"
 
 #include "kernel_funcs.h"
+#include "hv_funcs.h"
 
 ATG::GAMEPAD*	m_pGamepad; // Gamepad for input
 ATG::Console g_console;// console for output
@@ -31,6 +32,13 @@ static char* drivePathList[NUM_DRIVE_PATHS] = {
     "\\Device\\Cdrom0\\",
 	"\\Device\\Flash\\"
 };
+
+// ---------------------------------------------------------------------------
+// Constants for XeLL
+// ---------------------------------------------------------------------------
+#define XELL_DEST 0x800000001c000000
+#define XELL_BINARY_LEN 0x40000
+BYTE xelldata[XELL_BINARY_LEN];
 
 // ---------------------------------------------------------------------------
 // State
@@ -169,7 +177,7 @@ static void Render()
             (g_entryCount + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
     }
 
-    g_console.Format(" A=Open/Launch  B=Back  Y=Next Device\n");
+    g_console.Format(" A=Open  B=Back  Y=Next Device X=Launch XeLL\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -236,6 +244,18 @@ static void CycleDrive()
     EnumerateDirectory(g_currentPath);
 }
 
+void LaunchXell()
+{
+	// If we're running 1838 with Syscall 0, this is a J-Runner image that has xell-gggggg.bin in flash
+	// we can make a few assumptions about the existence and validity of the file
+	MountDrive("flash:","\\Device\\Flash\\");
+
+	readFile("flash:\\xell-gggggg.bin", xelldata, XELL_BINARY_LEN);
+
+
+	HvxExecute(XELL_DEST, (void *)xelldata, XELL_BINARY_LEN);
+}
+
 
 //-------------------------------------------------------------------------------------
 // Name: main()
@@ -293,6 +313,9 @@ void __cdecl main()
 
         if (dwPressed & XINPUT_GAMEPAD_Y)
             CycleDrive();
+
+		if (dwPressed & XINPUT_GAMEPAD_X)
+            LaunchXell();
 
         if (needsRedraw)
             Render();
